@@ -61,6 +61,7 @@
     }
     .connected { background-color: #065f46; color: #34d399; }
     .disconnected { background-color: #7f1d1d; color: #f87171; }
+    .nota { font-size: 0.8rem; color: #94a3b8; margin-top: 6px; }
     .alert-text { font-size: 1.1rem; color: #94a3b8; margin-bottom: 12px; }
     .alert-text.on { color: #f87171; font-weight: 700; }
     .btn-test {
@@ -89,6 +90,18 @@
       <div id="rms" class="val-big">0.0</div>
     </div>
 
+    <div class="card">
+      <h2>ACTIVIDAD (ACT)</h2>
+      <div id="act" class="val-big">--</div>
+      <div class="nota">fracción del segundo con sonido fuerte (0 a 1)</div>
+    </div>
+
+    <div class="card">
+      <h2>CRUCES POR CERO (ZCR)</h2>
+      <div id="zcr" class="val-big">--</div>
+      <div class="nota">veces por segundo que la señal cambia de signo</div>
+    </div>
+
     <div class="card full-width">
       <h2>FECHA Y HORA OFICIAL (PERÚ)</h2>
       <div id="hora" class="time-val">Esperando sincronización...</div>
@@ -98,6 +111,13 @@
       <h2>ALERTAS POR TELEGRAM</h2>
       <div id="alertaTxt" class="alert-text">Sin alertas. Bullas seguidas: 0 de 3</div>
       <button id="btnPrueba" class="btn-test">Enviar mensaje de prueba</button>
+    </div>
+
+    <div class="card full-width">
+      <h2>REGISTRO DE DATOS (CSV)</h2>
+      <div id="registroTxt" class="alert-text">0 filas guardadas</div>
+      <button id="btnDescargar" class="btn-test">Descargar registro.csv</button>
+      <button id="btnBorrar" class="btn-test">Borrar registro</button>
     </div>
 
     <div class="card full-width">
@@ -153,6 +173,34 @@
     const horaEl = document.getElementById('hora');
     const conexionEl = document.getElementById('conexion');
     const alertaTxtEl = document.getElementById('alertaTxt');
+    const actEl = document.getElementById('act');
+    const zcrEl = document.getElementById('zcr');
+    const registroTxtEl = document.getElementById('registroTxt');
+
+    // ---------- REGISTRO EN CSV ----------
+    // Se guarda en la memoria de la pagina y una copia en el navegador (localStorage), por si se recarga.
+    let registro = [];
+    try { registro = JSON.parse(localStorage.getItem("registro_aula") || "[]"); } catch (e) { registro = []; }
+    function actualizarContador() { registroTxtEl.innerText = registro.length + " filas guardadas"; }
+    function guardarLocal() { try { localStorage.setItem("registro_aula", JSON.stringify(registro)); } catch (e) {} }
+    function registrar(d) {
+      registro.push([d.hora, d.estado, d.inst ?? "", d.rms, d.act ?? "", d.zcr ?? ""]);
+      if (registro.length % 10 === 0) guardarLocal();
+      actualizarContador();
+    }
+    document.getElementById('btnDescargar').addEventListener('click', () => {
+      guardarLocal();
+      const csv = "hora,estado,inst,rms,act,zcr\n" + registro.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "registro.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+    document.getElementById('btnBorrar').addEventListener('click', () => {
+      if (confirm("¿Borrar todo el registro?")) { registro = []; guardarLocal(); actualizarContador(); }
+    });
+    actualizarContador();
 
     // ---------- ALERTAS POR TELEGRAM ----------
     // OJO: este repositorio es publico. Usa un bot solo para la demo y revocalo despues (/revoke en @BotFather).
@@ -220,6 +268,9 @@
         estadoEl.innerText = data.estado;
         rmsEl.innerText = data.rms;
         horaEl.innerText = data.hora;
+        actEl.innerText = (data.act !== undefined) ? data.act : "--";
+        zcrEl.innerText = (data.zcr !== undefined) ? data.zcr : "--";
+        registrar(data);
 
         procesarAlerta(data.estado, data.hora);
 
