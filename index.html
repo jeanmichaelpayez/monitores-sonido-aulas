@@ -61,6 +61,13 @@
     }
     .connected { background-color: #065f46; color: #34d399; }
     .disconnected { background-color: #7f1d1d; color: #f87171; }
+    .alert-text { font-size: 1.1rem; color: #94a3b8; margin-bottom: 12px; }
+    .alert-text.on { color: #f87171; font-weight: 700; }
+    .btn-test {
+      background-color: #334155; color: #f8fafc; border: 1px solid #475569;
+      padding: 8px 18px; border-radius: 10px; font-size: 0.9rem; cursor: pointer;
+    }
+    .btn-test:hover { background-color: #475569; }
   </style>
 </head>
 <body>
@@ -85,6 +92,12 @@
     <div class="card full-width">
       <h2>FECHA Y HORA OFICIAL (PERÚ)</h2>
       <div id="hora" class="time-val">Esperando sincronización...</div>
+    </div>
+
+    <div class="card full-width">
+      <h2>ALERTAS POR TELEGRAM</h2>
+      <div id="alertaTxt" class="alert-text">Sin alertas. Bullas seguidas: 0 de 3</div>
+      <button id="btnPrueba" class="btn-test">Enviar mensaje de prueba</button>
     </div>
 
     <div class="card full-width">
@@ -139,6 +152,53 @@
     const rmsEl = document.getElementById('rms');
     const horaEl = document.getElementById('hora');
     const conexionEl = document.getElementById('conexion');
+    const alertaTxtEl = document.getElementById('alertaTxt');
+
+    // ---------- ALERTAS POR TELEGRAM ----------
+    // OJO: este repositorio es publico. Usa un bot solo para la demo y revocalo despues (/revoke en @BotFather).
+    const TG_TOKEN = "9153809575:AAE6vW5KMNoKhTUd9BAvoJlDrJijhrqBRoI";
+    const TG_CHAT_ID = "1805622734";
+    const BULLAS_PARA_ALERTA = 3;   // segundos seguidos de BULLA
+    const PAUSA_MIN_MS = 30000;     // pausa minima entre alertas
+    let contadorBulla = 0, alertaActiva = false, ultimaAlerta = 0;
+
+    async function enviarTelegram(texto) {
+      try {
+        const url = "https://api.telegram.org/bot" + TG_TOKEN + "/sendMessage?chat_id=" +
+                    TG_CHAT_ID + "&text=" + encodeURIComponent(texto);
+        const r = await fetch(url);
+        const j = await r.json();
+        return j.ok === true;
+      } catch (e) {
+        console.error("Error Telegram:", e);
+        return false;
+      }
+    }
+
+    async function procesarAlerta(estado, hora) {
+      if (estado === "BULLA") {
+        contadorBulla++;
+      } else {
+        contadorBulla = 0;
+        alertaActiva = false;   // al volver la calma se rearma la alerta
+      }
+      if (!alertaActiva) {
+        alertaTxtEl.className = "alert-text";
+        alertaTxtEl.innerText = "Sin alertas. Bullas seguidas: " + Math.min(contadorBulla, BULLAS_PARA_ALERTA) + " de " + BULLAS_PARA_ALERTA;
+      }
+      if (contadorBulla >= BULLAS_PARA_ALERTA && !alertaActiva && (Date.now() - ultimaAlerta) > PAUSA_MIN_MS) {
+        alertaActiva = true;
+        ultimaAlerta = Date.now();
+        const ok = await enviarTelegram("ALERTA: bulla en el aula 101 (" + hora + ")");
+        alertaTxtEl.className = "alert-text on";
+        alertaTxtEl.innerText = ok ? "ALERTA enviada a Telegram (" + hora + ")" : "ALERTA detectada, pero fallo el envio a Telegram";
+      }
+    }
+
+    document.getElementById('btnPrueba').addEventListener('click', async () => {
+      const ok = await enviarTelegram("Prueba de alerta desde el dashboard");
+      alert(ok ? "Mensaje de prueba enviado" : "No se pudo enviar el mensaje");
+    });
 
     client.on('connect', () => {
       conexionEl.innerText = "● Conectado a la Red";
@@ -160,6 +220,8 @@
         estadoEl.innerText = data.estado;
         rmsEl.innerText = data.rms;
         horaEl.innerText = data.hora;
+
+        procesarAlerta(data.estado, data.hora);
 
         // Cambia el color del estado según el nivel
         if (data.estado === "BULLA") {
