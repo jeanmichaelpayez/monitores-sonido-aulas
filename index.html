@@ -7,6 +7,7 @@
   <!-- MQTT.js y Chart.js desde CDN -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -251,6 +252,29 @@
       }
     }
 
+    // Aviso en la esquina superior derecha que se cierra solo
+    function avisoEnviado(titulo, detalle) {
+      let timerInterval;
+      Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: "success",
+        title: titulo,
+        html: "<span></span><br>Se cierra en <b></b> s",
+        showConfirmButton: false,
+        timer: 4000,
+        timerProgressBar: true,
+        didOpen: () => {
+          Swal.getHtmlContainer().querySelector("span").textContent = detalle;
+          const b = Swal.getPopup().querySelector("b");
+          timerInterval = setInterval(() => {
+            b.textContent = Math.ceil(Swal.getTimerLeft() / 1000);
+          }, 100);
+        },
+        willClose: () => clearInterval(timerInterval)
+      });
+    }
+
     async function procesarAlerta(estado, hora) {
       if (estado === "BULLA") {
         contadorBulla++;
@@ -268,12 +292,14 @@
         const ok = await enviarTelegram("ALERTA: bulla en el aula 101 (" + hora + ")");
         alertaTxtEl.className = "alert-text on";
         alertaTxtEl.innerText = ok ? "ALERTA enviada a Telegram (" + hora + ")" : "ALERTA detectada, pero fallo el envio a Telegram";
+        if (ok) avisoEnviado("Alerta enviada a Telegram", "Bulla en el aula 101 (" + hora + ")");
       }
     }
 
     document.getElementById('btnPrueba').addEventListener('click', async () => {
       const ok = await enviarTelegram("Prueba de alerta desde el dashboard");
-      alert(ok ? "Mensaje de prueba enviado" : "No se pudo enviar el mensaje");
+      if (ok) avisoEnviado("Mensaje enviado a Telegram", "Mensaje de prueba");
+      else alert("No se pudo enviar el mensaje");
     });
 
     client.on('connect', () => {
