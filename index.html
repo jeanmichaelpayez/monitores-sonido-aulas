@@ -12,7 +12,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background-color: #0f172a;
+      background-color: #000814;
       color: #f8fafc;
       padding: 20px;
       display: flex;
@@ -34,10 +34,10 @@
       gap: 20px;
     }
     .card {
-      background-color: #1e293b;
+      background-color: #001d3d;
       padding: 25px;
       border-radius: 16px;
-      border: 1px solid #334155;
+      border: 1px solid #003566;
       text-align: center;
       box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     }
@@ -46,10 +46,10 @@
     .val-big {
       font-size: 2.8rem;
       font-weight: 800;
-      color: #38bdf8;
+      color: #ffc300;
       transition: color 0.3s ease;
     }
-    .time-val { font-size: 1.2rem; color: #f59e0b; font-weight: 600; }
+    .time-val { font-size: 1.2rem; color: #ffd60a; font-weight: 600; }
     .chart-box { height: 280px; position: relative; margin-top: 10px; }
     .status-badge {
       display: inline-block;
@@ -57,7 +57,7 @@
       border-radius: 20px;
       font-size: 0.8rem;
       font-weight: 600;
-      background-color: #334155;
+      background-color: #003566;
       margin-top: 10px;
     }
     .connected { background-color: #065f46; color: #34d399; }
@@ -66,10 +66,60 @@
     .alert-text { font-size: 1.1rem; color: #94a3b8; margin-bottom: 12px; }
     .alert-text.on { color: #f87171; font-weight: 700; }
     .btn-test {
-      background-color: #334155; color: #f8fafc; border: 1px solid #475569;
+      background-color: #003566; color: #f8fafc; border: 1px solid #ffc300;
       padding: 8px 18px; border-radius: 10px; font-size: 0.9rem; cursor: pointer;
     }
-    .btn-test:hover { background-color: #475569; }
+    .btn-test:hover { background-color: #ffc300; }
+    /* Distribucion del tablero */
+    .container {
+      max-width: 1100px;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-areas:
+        "estado  hist     hist"
+        "rms     hist     hist"
+        "zcr     hist     hist"
+        "hora    hist     hist"
+        "alertas registro registro"
+        "pred    pred     pred";
+    }
+    .a-estado { grid-area: estado; }
+    .a-rms { grid-area: rms; }
+    .a-zcr { grid-area: zcr; }
+    .a-hora { grid-area: hora; }
+    .a-alertas { grid-area: alertas; }
+    .a-registro { grid-area: registro; }
+    .a-pred { grid-area: pred; }
+    .a-hist { grid-area: hist; }
+    .card { padding: 14px; min-width: 0; }
+    .val-big { font-size: 2.2rem; }
+    .a-hist { display: flex; flex-direction: column; }
+    .a-hist .chart-box { flex: 1; height: auto; min-height: 280px; }
+    .btn-test { margin: 3px; }
+    .pred-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 700px) {
+      body { padding: 12px; }
+      h1 { font-size: 1.4rem; }
+      .container {
+        gap: 12px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+          "estado   rms"
+          "zcr      hora"
+          "hist     hist"
+          "alertas  alertas"
+          "registro registro"
+          "pred     pred";
+      }
+      .val-big { font-size: 1.7rem; overflow-wrap: anywhere; }
+      .a-hist .chart-box { flex: none; height: 260px; min-height: 0; }
+      .pred-grid { grid-template-columns: 1fr 1fr; }
+    }
+    /* Paleta */
+    h1 { color: #ffd60a; }
+    .btn-test:hover { background-color: #ffc300; color: #000814; }
+    .swal2-popup.swal2-toast { background: #001d3d; border: 1px solid #ffc300; }
+    .swal2-popup.swal2-toast .swal2-title { color: #f8fafc; }
+    .swal2-timer-progress-bar { background: #ffd60a; }
   </style>
 </head>
 <body>
@@ -81,31 +131,43 @@
   </header>
 
   <div class="container">
-    <div class="card">
+    <div class="card a-estado">
       <h2>ESTADO CLASIFICADO</h2>
       <div id="estado" class="val-big">--</div>
     </div>
 
-    <div class="card">
+    <div class="card a-rms">
       <h2>NIVEL RMS (VOLUMEN)</h2>
       <div id="rms" class="val-big">0.0</div>
     </div>
 
-    <div class="card">
-      <h2>ACTIVIDAD (ACT)</h2>
-      <div id="act" class="val-big">--</div>
-      <div class="nota">fracción del segundo con sonido fuerte (0 a 1)</div>
-    </div>
-
-    <div class="card">
+    <div class="card a-zcr">
       <h2>CRUCES POR CERO (ZCR)</h2>
       <div id="zcr" class="val-big">--</div>
       <div class="nota">veces por segundo que la señal cambia de signo</div>
     </div>
 
-    <div class="card full-width">
+    <div class="card a-hora">
+      <h2>FECHA Y HORA OFICIAL (PERÚ)</h2>
+      <div id="hora" class="time-val">Esperando sincronización...</div>
+    </div>
+
+    <div class="card a-alertas">
+      <h2>ALERTAS POR TELEGRAM</h2>
+      <div id="alertaTxt" class="alert-text">Sin alertas. Bullas seguidas: 0 de 3</div>
+      <button id="btnPrueba" class="btn-test">Enviar mensaje de prueba</button>
+    </div>
+
+    <div class="card a-registro">
+      <h2>REGISTRO DE DATOS (CSV)</h2>
+      <div id="registroTxt" class="alert-text">0 filas guardadas</div>
+      <button id="btnDescargar" class="btn-test">Descargar registro.csv</button>
+      <button id="btnBorrar" class="btn-test">Borrar registro</button>
+    </div>
+
+    <div class="card a-pred">
       <h2>PREDICCIÓN</h2>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+      <div class="pred-grid">
         <div>
           <div class="nota">en 5 s</div>
           <div id="p5e" class="time-val">--</div>
@@ -130,25 +192,7 @@
       <div class="nota">* 60 s sin validar: no hubo grabaciones tan largas para comprobarlo</div>
     </div>
 
-    <div class="card full-width">
-      <h2>FECHA Y HORA OFICIAL (PERÚ)</h2>
-      <div id="hora" class="time-val">Esperando sincronización...</div>
-    </div>
-
-    <div class="card full-width">
-      <h2>ALERTAS POR TELEGRAM</h2>
-      <div id="alertaTxt" class="alert-text">Sin alertas. Bullas seguidas: 0 de 3</div>
-      <button id="btnPrueba" class="btn-test">Enviar mensaje de prueba</button>
-    </div>
-
-    <div class="card full-width">
-      <h2>REGISTRO DE DATOS (CSV)</h2>
-      <div id="registroTxt" class="alert-text">0 filas guardadas</div>
-      <button id="btnDescargar" class="btn-test">Descargar registro.csv</button>
-      <button id="btnBorrar" class="btn-test">Borrar registro</button>
-    </div>
-
-    <div class="card full-width">
+    <div class="card a-hist">
       <h2>HISTORIAL DE SONIDO EN TIEMPO REAL</h2>
       <div class="chart-box">
         <canvas id="soundChart"></canvas>
@@ -166,12 +210,12 @@
         datasets: [{
           label: 'Nivel RMS',
           data: [],
-          borderColor: '#38bdf8',
-          backgroundColor: 'rgba(56, 189, 248, 0.15)',
+          borderColor: '#ffc300',
+          backgroundColor: 'rgba(255, 195, 0, 0.15)',
           fill: true,
           borderWidth: 3,
           pointRadius: 4,
-          pointBackgroundColor: '#38bdf8',
+          pointBackgroundColor: '#ffc300',
           tension: 0.2
         }]
       },
@@ -180,8 +224,8 @@
         maintainAspectRatio: false,
         animation: false, // Desactiva animaciones pesadas para fluidez segundo a segundo
         scales: {
-          x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
-          y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+          x: { ticks: { color: '#94a3b8' }, grid: { color: '#003566' } },
+          y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#003566' } }
         },
         plugins: { legend: { labels: { color: '#f8fafc' } } }
       }
@@ -201,7 +245,6 @@
     const horaEl = document.getElementById('hora');
     const conexionEl = document.getElementById('conexion');
     const alertaTxtEl = document.getElementById('alertaTxt');
-    const actEl = document.getElementById('act');
     const zcrEl = document.getElementById('zcr');
     const registroTxtEl = document.getElementById('registroTxt');
 
@@ -252,26 +295,16 @@
       }
     }
 
-    // Aviso en la esquina superior derecha que se cierra solo
-    function avisoEnviado(titulo, detalle) {
-      let timerInterval;
+    // Aviso en la esquina superior derecha, se cierra solo en 3 segundos
+    function aviso(icono, texto) {
       Swal.fire({
         toast: true,
         position: "top-end",
-        icon: "success",
-        title: titulo,
-        html: "<span></span><br>Se cierra en <b></b> s",
+        icon: icono,            // "success" muestra el check
+        title: texto,
         showConfirmButton: false,
-        timer: 4000,
-        timerProgressBar: true,
-        didOpen: () => {
-          Swal.getHtmlContainer().querySelector("span").textContent = detalle;
-          const b = Swal.getPopup().querySelector("b");
-          timerInterval = setInterval(() => {
-            b.textContent = Math.ceil(Swal.getTimerLeft() / 1000);
-          }, 100);
-        },
-        willClose: () => clearInterval(timerInterval)
+        timer: 3000,
+        timerProgressBar: true
       });
     }
 
@@ -292,14 +325,14 @@
         const ok = await enviarTelegram("ALERTA: bulla en el aula 101 (" + hora + ")");
         alertaTxtEl.className = "alert-text on";
         alertaTxtEl.innerText = ok ? "ALERTA enviada a Telegram (" + hora + ")" : "ALERTA detectada, pero fallo el envio a Telegram";
-        if (ok) avisoEnviado("Alerta enviada a Telegram", "Bulla en el aula 101 (" + hora + ")");
+        if (ok) aviso("success", "Notificación enviada con éxito");
       }
     }
 
     document.getElementById('btnPrueba').addEventListener('click', async () => {
       const ok = await enviarTelegram("Prueba de alerta desde el dashboard");
-      if (ok) avisoEnviado("Mensaje enviado a Telegram", "Mensaje de prueba");
-      else alert("No se pudo enviar el mensaje");
+      if (ok) aviso("success", "Notificación enviada con éxito");
+      else aviso("error", "No se pudo enviar la notificación");
     });
 
     client.on('connect', () => {
@@ -322,7 +355,6 @@
         estadoEl.innerText = data.estado;
         rmsEl.innerText = data.rms;
         horaEl.innerText = data.hora;
-        actEl.innerText = (data.act !== undefined) ? data.act : "--";
         zcrEl.innerText = (data.zcr !== undefined) ? data.zcr : "--";
         registrar(data);
         [5, 15, 30, 60].forEach(n => {
@@ -337,7 +369,7 @@
         if (data.estado === "BULLA") {
           estadoEl.style.color = "#f87171"; // Rojo
         } else if (data.estado === "CONVERSA" || data.estado === "conversacion") {
-          estadoEl.style.color = "#f59e0b"; // Amarillo
+          estadoEl.style.color = "#ffd60a"; // Amarillo
         } else {
           estadoEl.style.color = "#34d399"; // Verde (Silencio)
         }
