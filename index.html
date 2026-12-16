@@ -84,7 +84,7 @@
       <h2>ESTADO CLASIFICADO</h2>
       <div id="estado" class="val-big">--</div>
     </div>
-    
+
     <div class="card">
       <h2>NIVEL RMS (VOLUMEN)</h2>
       <div id="rms" class="val-big">0.0</div>
@@ -100,6 +100,33 @@
       <h2>CRUCES POR CERO (ZCR)</h2>
       <div id="zcr" class="val-big">--</div>
       <div class="nota">veces por segundo que la señal cambia de signo</div>
+    </div>
+
+    <div class="card full-width">
+      <h2>PREDICCIÓN</h2>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+        <div>
+          <div class="nota">en 5 s</div>
+          <div id="p5e" class="time-val">--</div>
+          <div id="p5r" class="nota">rms --</div>
+        </div>
+        <div>
+          <div class="nota">en 15 s</div>
+          <div id="p15e" class="time-val">--</div>
+          <div id="p15r" class="nota">rms --</div>
+        </div>
+        <div>
+          <div class="nota">en 30 s</div>
+          <div id="p30e" class="time-val">--</div>
+          <div id="p30r" class="nota">rms --</div>
+        </div>
+        <div>
+          <div class="nota">en 60 s *</div>
+          <div id="p60e" class="time-val">--</div>
+          <div id="p60r" class="nota">rms --</div>
+        </div>
+      </div>
+      <div class="nota">* 60 s sin validar: no hubo grabaciones tan largas para comprobarlo</div>
     </div>
 
     <div class="card full-width">
@@ -164,7 +191,7 @@
       keepalive: 10,
       reconnectPeriod: 1000
     });
-    
+
     // IMPORTANTE: Este canal coincide exactamente con el del ESP32
     const topic = "mi_proyecto_clase_sonido_2026";
 
@@ -184,13 +211,14 @@
     function actualizarContador() { registroTxtEl.innerText = registro.length + " filas guardadas"; }
     function guardarLocal() { try { localStorage.setItem("registro_aula", JSON.stringify(registro)); } catch (e) {} }
     function registrar(d) {
-      registro.push([d.hora, d.estado, d.inst ?? "", d.rms, d.act ?? "", d.zcr ?? ""]);
+      registro.push([d.hora, d.estado, d.inst ?? "", d.rms, d.act ?? "", d.zcr ?? "",
+        ...[5, 15, 30, 60].flatMap(n => d.pred?.[n] ?? ["", ""])]);
       if (registro.length % 10 === 0) guardarLocal();
       actualizarContador();
     }
     document.getElementById('btnDescargar').addEventListener('click', () => {
       guardarLocal();
-      const csv = "hora,estado,inst,rms,act,zcr\n" + registro.map(r => r.join(",")).join("\n");
+      const csv = "hora,estado,inst,rms,act,zcr,rms_p5,estado_p5,rms_p15,estado_p15,rms_p30,estado_p30,rms_p60,estado_p60\n" + registro.map(r => r.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -263,7 +291,7 @@
       try {
         // Lee el paquete JSON enviado desde MicroPython
         const data = JSON.parse(message.toString());
-        
+
         // Actualiza los textos
         estadoEl.innerText = data.estado;
         rmsEl.innerText = data.rms;
@@ -271,6 +299,11 @@
         actEl.innerText = (data.act !== undefined) ? data.act : "--";
         zcrEl.innerText = (data.zcr !== undefined) ? data.zcr : "--";
         registrar(data);
+        [5, 15, 30, 60].forEach(n => {
+          const p = data.pred?.[n];
+          document.getElementById("p" + n + "r").innerText = p ? "rms " + p[0] : "rms --";
+          document.getElementById("p" + n + "e").innerText = p ? p[1] : "--";
+        });
 
         procesarAlerta(data.estado, data.hora);
 
@@ -291,7 +324,7 @@
           soundChart.data.labels.shift();
           soundChart.data.datasets[0].data.shift();
         }
-        
+
         soundChart.data.labels.push(horaCorta);
         soundChart.data.datasets[0].data.push(data.rms);
         soundChart.update();
